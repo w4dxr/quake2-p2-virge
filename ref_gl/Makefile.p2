@@ -35,3 +35,13 @@ $(TARGET): $(OBJS)
 
 clean:
 	rm -f $(OBJS) $(TARGET) ref_p2.def
+
+FLOPPY_IMG = $(HOME)/ref_p2.img
+
+.PHONY: floppy
+floppy: $(TARGET)
+	@if [ ! -f "$(FLOPPY_IMG)" ]; then \
+		mkfs.fat -C "$(FLOPPY_IMG)" 1440; \
+	fi
+	mcopy -o -i "$(FLOPPY_IMG)" $(TARGET) ::$(TARGET)
+	@echo "Packed $(TARGET) into $(FLOPPY_IMG)"
