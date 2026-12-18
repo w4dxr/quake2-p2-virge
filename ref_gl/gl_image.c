@@ -38,8 +38,8 @@ qboolean GL_Upload32 (unsigned *data, int width, int height,  qboolean mipmap);
 int		gl_solid_format = 3;
 int		gl_alpha_format = 4;
 
-int		gl_tex_solid_format = 3;
-int		gl_tex_alpha_format = 4;
+int		gl_tex_solid_format = GL_RGB5;
+int		gl_tex_alpha_format = GL_RGBA4;
 
 int		gl_filter_min = GL_LINEAR_MIPMAP_NEAREST;
 int		gl_filter_max = GL_LINEAR;
