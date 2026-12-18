@@ -1,0 +1,37 @@
+CC = i686-w64-mingw32-gcc
+WINDRES = i686-w64-mingw32-windres
+
+CFLAGS = -std=gnu89 -O2 -Wall -Wno-unknown-pragmas -DWIN32 -DREF_HARD_LINKED=0 -fno-strict-aliasing -fcommon \
+         -I. -I../client -I../game -I../qcommon -I../win32
+
+LDFLAGS = -shared -Wl,--kill-at ref_p2.def \
+          -static-libgcc
+
+LIBS = -lopengl32 -lgdi32 -luser32 -lwinmm -lm
+
+OBJS = gl_draw.o \
+       gl_image.o \
+       gl_light.o \
+       gl_mesh.o \
+       gl_model.o \
+       gl_rmain.o \
+       gl_rmisc.o \
+       gl_rsurf.o \
+       gl_warp.o \
+       ../win32/glw_imp.o \
+       ../win32/qgl_win.o \
+       ../win32/q_shwin.o \
+       q_shared_mingw.o ref_stubs.o
+
+TARGET = ref_p2.dll
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	rm -f $(OBJS) $(TARGET) ref_p2.def
