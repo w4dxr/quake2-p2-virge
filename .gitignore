@@ -1,0 +1,5 @@
+
+# MinGW-w64 ref_p2.dll build artifacts
+ref_gl/*.o
+ref_gl/ref_p2.dll
+win32/*.o
