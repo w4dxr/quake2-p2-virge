@@ -789,7 +789,7 @@ void R_DrawAliasModel (entity_t *e)
 	GL_TexEnv( GL_MODULATE );
 	if ( currententity->flags & RF_TRANSLUCENT )
 	{
-		qglEnable (GL_BLEND);
+		P2_Blend( true );
 	}
 
 
@@ -844,7 +844,7 @@ void R_DrawAliasModel (entity_t *e)
 
 	if ( currententity->flags & RF_TRANSLUCENT )
 	{
-		qglDisable (GL_BLEND);
+		P2_Blend( false );
 	}
 
 	if (currententity->flags & RF_DEPTHHACK)
@@ -856,11 +856,11 @@ void R_DrawAliasModel (entity_t *e)
 		qglPushMatrix ();
 		R_RotateForEntity (e);
 		qglDisable (GL_TEXTURE_2D);
-		qglEnable (GL_BLEND);
+		P2_Blend( true );
 		qglColor4f (0,0,0,0.5);
 		GL_DrawAliasShadow (paliashdr, currententity->frame );
 		qglEnable (GL_TEXTURE_2D);
-		qglDisable (GL_BLEND);
+		P2_Blend( false );
 		qglPopMatrix ();
 	}
 #endif

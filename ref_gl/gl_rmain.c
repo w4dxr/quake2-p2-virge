@@ -224,7 +224,7 @@ void R_DrawSpriteModel (entity_t *e)
 		alpha = e->alpha;
 
 	if ( alpha != 1.0F )
-		qglEnable( GL_BLEND );
+		P2_Blend( true );
 
 	qglColor4f( 1, 1, 1, alpha );
 
@@ -265,7 +265,7 @@ void R_DrawSpriteModel (entity_t *e)
 	GL_TexEnv( GL_REPLACE );
 
 	if ( alpha != 1.0F )
-		qglDisable( GL_BLEND );
+		P2_Blend( false );
 
 	qglColor4f( 1, 1, 1, 1 );
 }
@@ -416,7 +416,7 @@ void GL_DrawParticles( int num_particles, const particle_t particles[], const un
 
     GL_Bind(r_particletexture->texnum);
 	qglDepthMask( GL_FALSE );		// no z buffering
-	qglEnable( GL_BLEND );
+	P2_Blend( true );
 	GL_TexEnv( GL_MODULATE );
 	qglBegin( GL_TRIANGLES );
 
@@ -455,7 +455,7 @@ void GL_DrawParticles( int num_particles, const particle_t particles[], const un
 	}
 
 	qglEnd ();
-	qglDisable( GL_BLEND );
+	P2_Blend( false );
 	qglColor4f( 1,1,1,1 );
 	qglDepthMask( 1 );		// back to normal Z buffering
 	GL_TexEnv( GL_REPLACE );
@@ -475,7 +475,7 @@ void R_DrawParticles (void)
 		const particle_t *p;
 
 		qglDepthMask( GL_FALSE );
-		qglEnable( GL_BLEND );
+		P2_Blend( true );
 		qglDisable( GL_TEXTURE_2D );
 
 		qglPointSize( gl_particle_size->value );
@@ -492,7 +492,7 @@ void R_DrawParticles (void)
 		}
 		qglEnd();
 
-		qglDisable( GL_BLEND );
+		P2_Blend( false );
 		qglColor4f( 1.0F, 1.0F, 1.0F, 1.0F );
 		qglDepthMask( GL_TRUE );
 		qglEnable( GL_TEXTURE_2D );
@@ -517,7 +517,7 @@ void R_PolyBlend (void)
 		return;
 
 	qglDisable (GL_ALPHA_TEST);
-	qglEnable (GL_BLEND);
+	P2_Blend( true );
 	qglDisable (GL_DEPTH_TEST);
 	qglDisable (GL_TEXTURE_2D);
 
@@ -537,7 +537,7 @@ void R_PolyBlend (void)
 	qglVertex3f (10, 100, -100);
 	qglEnd ();
 
-	qglDisable (GL_BLEND);
+	P2_Blend( false );
 	qglEnable (GL_TEXTURE_2D);
 	qglEnable (GL_ALPHA_TEST);
 
@@ -749,7 +749,7 @@ void R_SetupGL (void)
 	else
 		qglDisable(GL_CULL_FACE);
 
-	qglDisable(GL_BLEND);
+	P2_Blend( false );
 	qglDisable(GL_ALPHA_TEST);
 	qglEnable(GL_DEPTH_TEST);
 }
@@ -872,7 +872,7 @@ void	R_SetGL2D (void)
     qglLoadIdentity ();
 	qglDisable (GL_DEPTH_TEST);
 	qglDisable (GL_CULL_FACE);
-	qglDisable (GL_BLEND);
+	P2_Blend( false );
 	qglEnable (GL_ALPHA_TEST);
 	qglColor4f (1,1,1,1);
 }
@@ -961,9 +961,36 @@ R_RenderFrame
 
 @@@@@@@@@@@@@@@@@@@@@
 */
+cvar_t *p2_stats;
+int p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped;
+static int p2_blend_state = -1;
+
+void P2_Blend( qboolean enable )
+{
+	int want = enable ? 1 : 0;
+	if ( p2_blend_state == want )
+	{
+		p2_blend_skipped++;
+		return;
+	}
+	p2_blend_state = want;
+	p2_blend_toggles++;
+	if ( want )
+		qglEnable( GL_BLEND );
+	else
+		qglDisable( GL_BLEND );
+}
+
 void R_RenderFrame (refdef_t *fd)
 {
+	p2_tex_uploads = 0;
+	p2_lm_uploads = 0;
+	p2_blend_toggles = 0;
+	p2_blend_skipped = 0;
 	R_RenderView( fd );
+	if ( p2_stats && p2_stats->value )
+		ri.Con_Printf( PRINT_ALL, "p2: tex_up=%i lm_up=%i blend=%i (skip=%i)\n",
+			p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped );
 	R_SetLightLevel ();
 	R_SetGL2D ();
 }
@@ -980,6 +1007,7 @@ void R_Register( void )
 	r_nocull = ri.Cvar_Get ("r_nocull", "0", 0);
 	r_lerpmodels = ri.Cvar_Get ("r_lerpmodels", "1", 0);
 	r_speeds = ri.Cvar_Get ("r_speeds", "0", 0);
+	p2_stats = ri.Cvar_Get ("p2_stats", "0", 0);
 
 	r_lightlevel = ri.Cvar_Get ("r_lightlevel", "0", 0);
 
@@ -1490,7 +1518,7 @@ void R_BeginFrame( float camera_separation )
     qglLoadIdentity ();
 	qglDisable (GL_DEPTH_TEST);
 	qglDisable (GL_CULL_FACE);
-	qglDisable (GL_BLEND);
+	P2_Blend( false );
 	qglEnable (GL_ALPHA_TEST);
 	qglColor4f (1,1,1,1);
 
@@ -1623,7 +1651,7 @@ void R_DrawBeam( entity_t *e )
 	}
 
 	qglDisable( GL_TEXTURE_2D );
-	qglEnable( GL_BLEND );
+	P2_Blend( true );
 	qglDepthMask( GL_FALSE );
 
 	r = ( d_8to24table[e->skinnum & 0xFF] ) & 0xFF;
@@ -1647,7 +1675,7 @@ void R_DrawBeam( entity_t *e )
 	qglEnd();
 
 	qglEnable( GL_TEXTURE_2D );
-	qglDisable( GL_BLEND );
+	P2_Blend( false );
 	qglDepthMask( GL_TRUE );
 }
 

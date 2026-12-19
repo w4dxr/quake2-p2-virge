@@ -332,7 +332,7 @@ void R_BlendLightmaps (void)
 	*/
 	if (!gl_lightmap->value)
 	{
-		qglEnable (GL_BLEND);
+		P2_Blend( true );
 
 		if ( gl_saturatelighting->value )
 		{
@@ -367,6 +367,45 @@ void R_BlendLightmaps (void)
 		c_visible_lightmaps = 0;
 
 	/*
+	** Permedia 2 optimization: batch all dirty lightmap uploads up front
+	** before drawing to minimize WaitForCompletion pipeline stalls.
+	*/
+	if ( gl_dynamic->value )
+	{
+		for ( i = 1; i < MAX_LIGHTMAPS; i++ )
+		{
+			for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
+			{
+				int maps;
+				for ( maps = 0; maps < MAXLIGHTMAPS && surf->styles[maps] != 255; maps++ )
+				{
+					if ( r_newrefdef.lightstyles[surf->styles[maps]].white != surf->cached_light[maps] )
+					{
+						if ( ( surf->styles[maps] >= 32 || surf->styles[maps] == 0 ) && ( surf->dlightframe != r_framecount ) )
+						{
+							unsigned temp[34*34];
+							int smax = (surf->extents[0]>>4)+1;
+							int tmax = (surf->extents[1]>>4)+1;
+
+							GL_Bind( gl_state.lightmap_textures + i );
+							R_BuildLightMap( surf, (void *)temp, smax*4 );
+							R_SetCacheState( surf );
+
+							qglTexSubImage2D( GL_TEXTURE_2D, 0,
+											  surf->light_s, surf->light_t,
+											  smax, tmax,
+											  GL_LIGHTMAP_FORMAT,
+											  GL_UNSIGNED_BYTE, temp );
+							p2_lm_uploads++;
+						}
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	/*
 	** render static lightmaps first
 	*/
 	for ( i = 1; i < MAX_LIGHTMAPS; i++ )
@@ -376,36 +415,6 @@ void R_BlendLightmaps (void)
 			if (currentmodel == r_worldmodel)
 				c_visible_lightmaps++;
 			GL_Bind( gl_state.lightmap_textures + i);
-
-			if ( gl_dynamic->value )
-			{
-				for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
-				{
-					int maps;
-					for ( maps = 0; maps < MAXLIGHTMAPS && surf->styles[maps] != 255; maps++ )
-					{
-						if ( r_newrefdef.lightstyles[surf->styles[maps]].white != surf->cached_light[maps] )
-						{
-							if ( ( surf->styles[maps] >= 32 || surf->styles[maps] == 0 ) && ( surf->dlightframe != r_framecount ) )
-							{
-								unsigned temp[34*34];
-								int smax = (surf->extents[0]>>4)+1;
-								int tmax = (surf->extents[1]>>4)+1;
-
-								R_BuildLightMap( surf, (void *)temp, smax*4 );
-								R_SetCacheState( surf );
-
-								qglTexSubImage2D( GL_TEXTURE_2D, 0,
-												  surf->light_s, surf->light_t,
-												  smax, tmax,
-												  GL_LIGHTMAP_FORMAT,
-												  GL_UNSIGNED_BYTE, temp );
-							}
-							break;
-						}
-					}
-				}
-			}
 
 			for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
 			{
@@ -494,7 +503,7 @@ void R_BlendLightmaps (void)
 	/*
 	** restore state
 	*/
-	qglDisable (GL_BLEND);
+	P2_Blend( false );
 	qglBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	qglDepthMask( 1 );
 }
@@ -607,7 +616,7 @@ void R_DrawAlphaSurfaces (void)
 	//
     qglLoadMatrixf (r_world_matrix);
 
-	qglEnable (GL_BLEND);
+	P2_Blend( true );
 	GL_TexEnv( GL_MODULATE );
 
 	// the textures are prescaled up for a better lighting range,
@@ -634,7 +643,7 @@ void R_DrawAlphaSurfaces (void)
 
 	GL_TexEnv( GL_REPLACE );
 	qglColor4f (1,1,1,1);
-	qglDisable (GL_BLEND);
+	P2_Blend( false );
 
 	r_alpha_surfaces = NULL;
 }
@@ -911,7 +920,7 @@ void R_DrawInlineBModel (void)
 
 	if ( currententity->flags & RF_TRANSLUCENT )
 	{
-		qglEnable (GL_BLEND);
+		P2_Blend( true );
 		qglColor4f (1,1,1,0.25);
 		GL_TexEnv( GL_MODULATE );
 	}
@@ -955,7 +964,7 @@ void R_DrawInlineBModel (void)
 	}
 	else
 	{
-		qglDisable (GL_BLEND);
+		P2_Blend( false );
 		qglColor4f (1,1,1,1);
 		GL_TexEnv( GL_REPLACE );
 	}
