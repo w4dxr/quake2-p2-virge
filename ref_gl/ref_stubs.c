@@ -29,3 +29,9 @@ void Sys_Error(char *error, ...)
     if (ri.Sys_Error)
         ri.Sys_Error(ERR_FATAL, "%s", msg);
 }
+
+#include <windows.h>
+BOOL WINAPI P2_DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+{
+    return TRUE;
+}

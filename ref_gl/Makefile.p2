@@ -4,7 +4,7 @@ WINDRES = i686-w64-mingw32-windres
 CFLAGS = -std=gnu89 -O2 -Wall -Wno-unknown-pragmas -DWIN32 -DREF_HARD_LINKED=0 -fno-strict-aliasing -fcommon \
          -I. -I../client -I../game -I../qcommon -I../win32
 
-LDFLAGS = -shared -Wl,--kill-at ref_p2.def \
+LDFLAGS = -shared -nostartfiles -Wl,--kill-at -Wl,-e,_P2_DllMain@12 ref_p2.def \
           -static-libgcc
 
 LIBS = -lopengl32 -lgdi32 -luser32 -lwinmm -lm
