@@ -51,6 +51,15 @@ float	r_avertexnormal_dots[SHADEDOT_QUANT][256] =
 
 float	*shadedots = r_avertexnormal_dots[0];
 
+static GLenum p2_shade_model = 0;
+static void P2_ShadeModel( GLenum mode )
+{
+	if ( p2_shade_model == mode )
+		return;
+	p2_shade_model = mode;
+	qglShadeModel( mode );
+}
+
 void GL_LerpVerts( int nverts, dtrivertx_t *v, dtrivertx_t *ov, dtrivertx_t *verts, float *lerp, float move[3], float frontv[3], float backv[3] )
 {
 	int i;
@@ -239,6 +248,8 @@ void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 	}
 	else
 	{
+		if ( currententity->flags & ( RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE ) )
+			qglColor4f( shadelight[0], shadelight[1], shadelight[2], alpha );
 		while (1)
 		{
 			// get the vertex count and primitive type
@@ -262,7 +273,6 @@ void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 					index_xyz = order[2];
 					order += 3;
 
-					qglColor4f( shadelight[0], shadelight[1], shadelight[2], alpha);
 					qglVertex3fv (s_lerped[index_xyz]);
 
 				} while (--count);
@@ -774,7 +784,7 @@ void R_DrawAliasModel (entity_t *e)
 
 	// draw it
 
-	qglShadeModel (GL_SMOOTH);
+	P2_ShadeModel (GL_SMOOTH);
 
 	GL_TexEnv( GL_MODULATE );
 	if ( currententity->flags & RF_TRANSLUCENT )
@@ -806,7 +816,6 @@ void R_DrawAliasModel (entity_t *e)
 	GL_DrawAliasFrameLerp (paliashdr, currententity->backlerp);
 
 	GL_TexEnv( GL_REPLACE );
-	qglShadeModel (GL_FLAT);
 
 	qglPopMatrix ();
 
