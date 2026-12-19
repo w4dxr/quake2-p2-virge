@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // r_main.c
 #include "gl_local.h"
 
+static qboolean p2_batch_blend = false;
+
 void R_Clear (void);
 
 viddef_t	vid;
@@ -362,6 +364,7 @@ void R_DrawEntitiesOnList (void)
 	// draw transparent entities
 	// we could sort these if it ever becomes a problem...
 	qglDepthMask (0);		// no z writes
+	p2_batch_blend = true;
 	for (i=0 ; i<r_newrefdef.num_entities ; i++)
 	{
 		currententity = &r_newrefdef.entities[i];
@@ -398,6 +401,8 @@ void R_DrawEntitiesOnList (void)
 			}
 		}
 	}
+	p2_batch_blend = false;
+	P2_Blend( false );
 	qglDepthMask (1);		// back to writing
 
 }
@@ -968,6 +973,11 @@ static int p2_blend_state = -1;
 void P2_Blend( qboolean enable )
 {
 	int want = enable ? 1 : 0;
+	if ( !want && p2_batch_blend )
+	{
+		p2_blend_skipped++;
+		return;
+	}
 	if ( p2_blend_state == want )
 	{
 		p2_blend_skipped++;
