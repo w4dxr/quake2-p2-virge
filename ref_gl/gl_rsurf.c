@@ -235,7 +235,7 @@ void R_DrawTriangleOutlines (void)
 	if (!gl_showtris->value)
 		return;
 
-	qglDisable (GL_TEXTURE_2D);
+	P2_Texture2D( false );
 	qglDisable (GL_DEPTH_TEST);
 	qglColor4f (1,1,1,1);
 
@@ -262,7 +262,7 @@ void R_DrawTriangleOutlines (void)
 	}
 
 	qglEnable (GL_DEPTH_TEST);
-	qglEnable (GL_TEXTURE_2D);
+	P2_Texture2D( true );
 }
 
 /*

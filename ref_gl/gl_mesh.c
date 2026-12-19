@@ -131,7 +131,7 @@ void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 
 	// PMM - added double shell
 	if ( currententity->flags & ( RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE | RF_SHELL_DOUBLE | RF_SHELL_HALF_DAM) )
-		qglDisable( GL_TEXTURE_2D );
+		P2_Texture2D( false );
 
 	frontlerp = 1.0 - backlerp;
 
@@ -301,7 +301,7 @@ void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 //	if ( currententity->flags & ( RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE ) )
 	// PMM - added double damage shell
 	if ( currententity->flags & ( RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE | RF_SHELL_DOUBLE | RF_SHELL_HALF_DAM) )
-		qglEnable( GL_TEXTURE_2D );
+		P2_Texture2D( true );
 }
 
 
@@ -822,14 +822,14 @@ void R_DrawAliasModel (entity_t *e)
 #if 0
 	qglDisable( GL_CULL_FACE );
 	qglPolygonMode( GL_FRONT_AND_BACK, GL_LINE );
-	qglDisable( GL_TEXTURE_2D );
+	P2_Texture2D( false );
 	qglBegin( GL_TRIANGLE_STRIP );
 	for ( i = 0; i < 8; i++ )
 	{
 		qglVertex3fv( bbox[i] );
 	}
 	qglEnd();
-	qglEnable( GL_TEXTURE_2D );
+	P2_Texture2D( true );
 	qglPolygonMode( GL_FRONT_AND_BACK, GL_FILL );
 	qglEnable( GL_CULL_FACE );
 #endif
@@ -855,11 +855,11 @@ void R_DrawAliasModel (entity_t *e)
 	{
 		qglPushMatrix ();
 		R_RotateForEntity (e);
-		qglDisable (GL_TEXTURE_2D);
+		P2_Texture2D( false );
 		P2_Blend( true );
 		qglColor4f (0,0,0,0.5);
 		GL_DrawAliasShadow (paliashdr, currententity->frame );
-		qglEnable (GL_TEXTURE_2D);
+		P2_Texture2D( true );
 		P2_Blend( false );
 		qglPopMatrix ();
 	}

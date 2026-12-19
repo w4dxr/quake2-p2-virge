@@ -292,7 +292,7 @@ void R_DrawNullModel (void)
     qglPushMatrix ();
 	R_RotateForEntity (currententity);
 
-	qglDisable (GL_TEXTURE_2D);
+	P2_Texture2D( false );
 	qglColor3fv (shadelight);
 
 	qglBegin (GL_TRIANGLE_FAN);
@@ -309,7 +309,7 @@ void R_DrawNullModel (void)
 
 	qglColor3f (1,1,1);
 	qglPopMatrix ();
-	qglEnable (GL_TEXTURE_2D);
+	P2_Texture2D( true );
 }
 
 /*
@@ -481,7 +481,7 @@ void R_DrawParticles (void)
 
 		qglDepthMask( GL_FALSE );
 		P2_Blend( true );
-		qglDisable( GL_TEXTURE_2D );
+		P2_Texture2D( false );
 
 		qglPointSize( gl_particle_size->value );
 
@@ -500,7 +500,7 @@ void R_DrawParticles (void)
 		P2_Blend( false );
 		qglColor4f( 1.0F, 1.0F, 1.0F, 1.0F );
 		qglDepthMask( GL_TRUE );
-		qglEnable( GL_TEXTURE_2D );
+		P2_Texture2D( true );
 
 	}
 	else
@@ -524,7 +524,7 @@ void R_PolyBlend (void)
 	qglDisable (GL_ALPHA_TEST);
 	P2_Blend( true );
 	qglDisable (GL_DEPTH_TEST);
-	qglDisable (GL_TEXTURE_2D);
+	P2_Texture2D( false );
 
     qglLoadIdentity ();
 
@@ -543,7 +543,7 @@ void R_PolyBlend (void)
 	qglEnd ();
 
 	P2_Blend( false );
-	qglEnable (GL_TEXTURE_2D);
+	P2_Texture2D( true );
 	qglEnable (GL_ALPHA_TEST);
 
 	qglColor4f(1,1,1,1);
@@ -968,6 +968,8 @@ R_RenderFrame
 */
 cvar_t *p2_stats;
 int p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped;
+int p2_tex2d_toggles, p2_tex2d_skipped;
+static int p2_tex2d_state = -1;
 static int p2_blend_state = -1;
 
 void P2_Blend( qboolean enable )
@@ -991,16 +993,34 @@ void P2_Blend( qboolean enable )
 		qglDisable( GL_BLEND );
 }
 
+void P2_Texture2D( qboolean enable )
+{
+	int want = enable ? 1 : 0;
+	if ( p2_tex2d_state == want )
+	{
+		p2_tex2d_skipped++;
+		return;
+	}
+	p2_tex2d_state = want;
+	p2_tex2d_toggles++;
+	if ( want )
+		qglEnable( GL_TEXTURE_2D );
+	else
+		qglDisable( GL_TEXTURE_2D );
+}
+
 void R_RenderFrame (refdef_t *fd)
 {
 	p2_tex_uploads = 0;
 	p2_lm_uploads = 0;
 	p2_blend_toggles = 0;
 	p2_blend_skipped = 0;
+	p2_tex2d_toggles = 0;
+	p2_tex2d_skipped = 0;
 	R_RenderView( fd );
 	if ( p2_stats && p2_stats->value )
-		ri.Con_Printf( PRINT_ALL, "p2: tex_up=%i lm_up=%i blend=%i (skip=%i)\n",
-			p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped );
+		ri.Con_Printf( PRINT_ALL, "p2: tex_up=%i lm_up=%i blend=%i (skip=%i) tex2d=%i (skip=%i)\n",
+			p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped, p2_tex2d_toggles, p2_tex2d_skipped );
 	R_SetLightLevel ();
 	R_SetGL2D ();
 }
@@ -1660,7 +1680,7 @@ void R_DrawBeam( entity_t *e )
 		VectorAdd( start_points[i], direction, end_points[i] );
 	}
 
-	qglDisable( GL_TEXTURE_2D );
+	P2_Texture2D( false );
 	P2_Blend( true );
 	qglDepthMask( GL_FALSE );
 
@@ -1684,7 +1704,7 @@ void R_DrawBeam( entity_t *e )
 	}
 	qglEnd();
 
-	qglEnable( GL_TEXTURE_2D );
+	P2_Texture2D( true );
 	P2_Blend( false );
 	qglDepthMask( GL_TRUE );
 }

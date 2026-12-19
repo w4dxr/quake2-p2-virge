@@ -461,3 +461,5 @@ void		GLimp_LogNewFrame( void );
 extern cvar_t *p2_stats;
 extern int p2_tex_uploads, p2_lm_uploads, p2_blend_toggles, p2_blend_skipped;
 void P2_Blend( qboolean enable );
+extern int p2_tex2d_toggles, p2_tex2d_skipped;
+void P2_Texture2D( qboolean enable );

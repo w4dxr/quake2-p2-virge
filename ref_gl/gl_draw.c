@@ -260,7 +260,7 @@ void Draw_Fill (int x, int y, int w, int h, int c)
 	if ( (unsigned)c > 255)
 		ri.Sys_Error (ERR_FATAL, "Draw_Fill: bad color");
 
-	qglDisable (GL_TEXTURE_2D);
+	P2_Texture2D( false );
 
 	color.c = d_8to24table[c];
 	qglColor3f (color.v[0]/255.0,
@@ -276,7 +276,7 @@ void Draw_Fill (int x, int y, int w, int h, int c)
 
 	qglEnd ();
 	qglColor3f (1,1,1);
-	qglEnable (GL_TEXTURE_2D);
+	P2_Texture2D( true );
 }
 
 //=============================================================================
@@ -290,7 +290,7 @@ Draw_FadeScreen
 void Draw_FadeScreen (void)
 {
 	P2_Blend( true );
-	qglDisable (GL_TEXTURE_2D);
+	P2_Texture2D( false );
 	qglColor4f (0, 0, 0, 0.8);
 	qglBegin (GL_QUADS);
 
@@ -301,7 +301,7 @@ void Draw_FadeScreen (void)
 
 	qglEnd ();
 	qglColor4f (1,1,1,1);
-	qglEnable (GL_TEXTURE_2D);
+	P2_Texture2D( true );
 	P2_Blend( false );
 }
 
