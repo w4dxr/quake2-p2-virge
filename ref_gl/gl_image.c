@@ -251,9 +251,26 @@ void GL_TextureMode( char *string )
 GL_TextureAlphaMode
 ===============
 */
+static qboolean P2_IsPermedia2( void )
+{
+	return ( gl_config.renderer == GL_RENDERER_PERMEDIA2 );
+}
+
+static qboolean P2_Is3dfx( void )
+{
+	return ( ( gl_config.renderer & ( GL_RENDERER_VOODOO | GL_RENDERER_VOODOO2 ) ) != 0 );
+}
+
 void GL_TextureAlphaMode( char *string )
 {
 	int		i;
+	int		default_alpha = P2_IsPermedia2() ? GL_RGBA4 : gl_alpha_format;
+
+	if ( P2_Is3dfx() )
+	{
+		gl_tex_alpha_format = gl_alpha_format;
+		return;
+	}
 
 	for (i=0 ; i< NUM_GL_ALPHA_MODES ; i++)
 	{
@@ -267,7 +284,7 @@ void GL_TextureAlphaMode( char *string )
 		return;
 	}
 
-	gl_tex_alpha_format = gl_alpha_modes[i].mode;
+	gl_tex_alpha_format = ( i == 0 ) ? default_alpha : gl_alpha_modes[i].mode;
 }
 
 /*
@@ -278,6 +295,13 @@ GL_TextureSolidMode
 void GL_TextureSolidMode( char *string )
 {
 	int		i;
+	int		default_solid = P2_IsPermedia2() ? GL_RGB5 : gl_solid_format;
+
+	if ( P2_Is3dfx() )
+	{
+		gl_tex_solid_format = gl_solid_format;
+		return;
+	}
 
 	for (i=0 ; i< NUM_GL_SOLID_MODES ; i++)
 	{
@@ -291,7 +315,7 @@ void GL_TextureSolidMode( char *string )
 		return;
 	}
 
-	gl_tex_solid_format = gl_solid_modes[i].mode;
+	gl_tex_solid_format = ( i == 0 ) ? default_solid : gl_solid_modes[i].mode;
 }
 
 /*
