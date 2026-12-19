@@ -377,6 +377,36 @@ void R_BlendLightmaps (void)
 				c_visible_lightmaps++;
 			GL_Bind( gl_state.lightmap_textures + i);
 
+			if ( gl_dynamic->value )
+			{
+				for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
+				{
+					int maps;
+					for ( maps = 0; maps < MAXLIGHTMAPS && surf->styles[maps] != 255; maps++ )
+					{
+						if ( r_newrefdef.lightstyles[surf->styles[maps]].white != surf->cached_light[maps] )
+						{
+							if ( ( surf->styles[maps] >= 32 || surf->styles[maps] == 0 ) && ( surf->dlightframe != r_framecount ) )
+							{
+								unsigned temp[34*34];
+								int smax = (surf->extents[0]>>4)+1;
+								int tmax = (surf->extents[1]>>4)+1;
+
+								R_BuildLightMap( surf, (void *)temp, smax*4 );
+								R_SetCacheState( surf );
+
+								qglTexSubImage2D( GL_TEXTURE_2D, 0,
+												  surf->light_s, surf->light_t,
+												  smax, tmax,
+												  GL_LIGHTMAP_FORMAT,
+												  GL_UNSIGNED_BYTE, temp );
+							}
+							break;
+						}
+					}
+				}
+			}
+
 			for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
 			{
 				if ( surf->polys )
@@ -541,23 +571,6 @@ dynamic:
 	{
 		if ( ( fa->styles[maps] >= 32 || fa->styles[maps] == 0 ) && ( fa->dlightframe != r_framecount ) )
 		{
-			unsigned	temp[34*34];
-			int			smax, tmax;
-
-			smax = (fa->extents[0]>>4)+1;
-			tmax = (fa->extents[1]>>4)+1;
-
-			R_BuildLightMap( fa, (void *)temp, smax*4 );
-			R_SetCacheState( fa );
-
-			GL_Bind( gl_state.lightmap_textures + fa->lightmaptexturenum );
-
-			qglTexSubImage2D( GL_TEXTURE_2D, 0,
-							  fa->light_s, fa->light_t, 
-							  smax, tmax, 
-							  GL_LIGHTMAP_FORMAT, 
-							  GL_UNSIGNED_BYTE, temp );
-
 			fa->lightmapchain = gl_lms.lightmap_surfaces[fa->lightmaptexturenum];
 			gl_lms.lightmap_surfaces[fa->lightmaptexturenum] = fa;
 		}
