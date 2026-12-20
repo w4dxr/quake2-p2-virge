@@ -192,6 +192,8 @@ void GL_SetDefaultState( void )
 	qglShadeModel (GL_FLAT);
 
 	GL_TextureMode( gl_texturemode->string );
+	qglHint( GL_PERSPECTIVE_CORRECTION_HINT, GL_FASTEST );
+	qglEnable( GL_DITHER );
 	GL_TextureAlphaMode( gl_texturealphamode->string );
 	GL_TextureSolidMode( gl_texturesolidmode->string );
 
