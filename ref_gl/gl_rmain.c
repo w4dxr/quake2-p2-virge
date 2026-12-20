@@ -1219,6 +1219,16 @@ int R_Init( void *hinstance, void *hWnd )
 	gl_config.version_string = qglGetString (GL_VERSION);
 	ri.Con_Printf (PRINT_ALL, "GL_VERSION: %s\n", gl_config.version_string );
 	gl_config.extensions_string = qglGetString (GL_EXTENSIONS);
+	if ( p2_batchworld && p2_batchworld->value && gl_config.vendor_string )
+	{
+		if ( strstr( gl_config.vendor_string, "3Dfx" ) ||
+		     strstr( gl_config.vendor_string, "3dfx" ) ||
+		     strstr( gl_config.vendor_string, "Techland" ) )
+		{
+			ri.Con_Printf( PRINT_ALL, "...MiniGL driver detected (%s), disabling p2_batchworld\n", gl_config.vendor_string );
+			ri.Cvar_SetValue( "p2_batchworld", 0 );
+		}
+	}
 	ri.Con_Printf (PRINT_ALL, "GL_EXTENSIONS: %s\n", gl_config.extensions_string );
 
 	strcpy( renderer_buffer, gl_config.renderer_string );
