@@ -96,6 +96,57 @@ interpolates between two frames and origins
 FIXME: batch lerp all vertexes
 =============
 */
+#define P2_MAX_MESH_VERTS 12288
+static float p2_mesh_xyz[P2_MAX_MESH_VERTS * 3];
+static float p2_mesh_st[P2_MAX_MESH_VERTS * 2];
+static float p2_mesh_col[P2_MAX_MESH_VERTS * 4];
+
+static void P2_EmitMeshVert (int dst, int idx, float s, float t,
+                             const dtrivertx_t *verts, float alpha, qboolean is_shell)
+{
+	p2_mesh_xyz[dst * 3 + 0] = s_lerped[idx][0];
+	p2_mesh_xyz[dst * 3 + 1] = s_lerped[idx][1];
+	p2_mesh_xyz[dst * 3 + 2] = s_lerped[idx][2];
+
+	if ( !is_shell )
+	{
+		float l = shadedots[verts[idx].lightnormalindex];
+		p2_mesh_st[dst * 2 + 0] = s;
+		p2_mesh_st[dst * 2 + 1] = t;
+		p2_mesh_col[dst * 4 + 0] = l * shadelight[0];
+		p2_mesh_col[dst * 4 + 1] = l * shadelight[1];
+		p2_mesh_col[dst * 4 + 2] = l * shadelight[2];
+		p2_mesh_col[dst * 4 + 3] = alpha;
+	}
+}
+
+static void P2_FlushMeshBatch (int nverts, float alpha, qboolean is_shell)
+{
+	if ( nverts <= 0 )
+		return;
+
+	qglEnableClientState( GL_VERTEX_ARRAY );
+	qglVertexPointer( 3, GL_FLOAT, 0, p2_mesh_xyz );
+
+	if ( is_shell )
+	{
+		qglColor4f( shadelight[0], shadelight[1], shadelight[2], alpha );
+		qglDrawArrays( GL_TRIANGLES, 0, nverts );
+	}
+	else
+	{
+		qglEnableClientState( GL_TEXTURE_COORD_ARRAY );
+		qglEnableClientState( GL_COLOR_ARRAY );
+		qglTexCoordPointer( 2, GL_FLOAT, 0, p2_mesh_st );
+		qglColorPointer( 4, GL_FLOAT, 0, p2_mesh_col );
+		qglDrawArrays( GL_TRIANGLES, 0, nverts );
+		qglDisableClientState( GL_COLOR_ARRAY );
+		qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+	}
+
+	qglDisableClientState( GL_VERTEX_ARRAY );
+}
+
 void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 {
 	float 	l;
@@ -160,7 +211,85 @@ void GL_DrawAliasFrameLerp (dmdl_t *paliashdr, float backlerp)
 
 	GL_LerpVerts( paliashdr->num_xyz, v, ov, verts, lerp, move, frontv, backv );
 
-	if ( gl_vertex_arrays->value )
+	if ( p2_batchworld && p2_batchworld->value )
+	{
+		qboolean is_shell = ( currententity->flags & ( RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE | RF_SHELL_DOUBLE | RF_SHELL_HALF_DAM ) ) ? true : false;
+		int nverts = 0;
+
+		while ( 1 )
+		{
+			qboolean is_fan;
+			int k;
+			int idx0 = 0, idx1 = 0;
+			float s0 = 0.0f, t0 = 0.0f, s1 = 0.0f, t1 = 0.0f;
+
+			count = *order++;
+			if ( !count )
+				break;
+
+			if ( count < 0 )
+			{
+				count = -count;
+				is_fan = true;
+			}
+			else
+			{
+				is_fan = false;
+			}
+
+			for ( k = 0; k < count; k++ )
+			{
+				float sc = ((float *)order)[0];
+				float tc = ((float *)order)[1];
+				int idxc = order[2];
+				order += 3;
+
+				if ( k == 0 )
+				{
+					idx0 = idxc; s0 = sc; t0 = tc;
+				}
+				else if ( k == 1 )
+				{
+					idx1 = idxc; s1 = sc; t1 = tc;
+				}
+				else
+				{
+					if ( nverts + 3 > P2_MAX_MESH_VERTS )
+					{
+						P2_FlushMeshBatch( nverts, alpha, is_shell );
+						nverts = 0;
+					}
+
+					if ( is_fan || (k & 1) == 0 )
+					{
+						P2_EmitMeshVert( nverts + 0, idx0, s0, t0, verts, alpha, is_shell );
+						P2_EmitMeshVert( nverts + 1, idx1, s1, t1, verts, alpha, is_shell );
+						P2_EmitMeshVert( nverts + 2, idxc, sc, tc, verts, alpha, is_shell );
+					}
+					else
+					{
+						P2_EmitMeshVert( nverts + 0, idx1, s1, t1, verts, alpha, is_shell );
+						P2_EmitMeshVert( nverts + 1, idx0, s0, t0, verts, alpha, is_shell );
+						P2_EmitMeshVert( nverts + 2, idxc, sc, tc, verts, alpha, is_shell );
+					}
+					nverts += 3;
+
+					if ( is_fan )
+					{
+						idx1 = idxc; s1 = sc; t1 = tc;
+					}
+					else
+					{
+						idx0 = idx1; s0 = s1; t0 = t1;
+						idx1 = idxc; s1 = sc; t1 = tc;
+					}
+				}
+			}
+		}
+
+		P2_FlushMeshBatch( nverts, alpha, is_shell );
+	}
+	else if ( gl_vertex_arrays->value )
 	{
 		float colorArray[MAX_VERTS*4];
 
