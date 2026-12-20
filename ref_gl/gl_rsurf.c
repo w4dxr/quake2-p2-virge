@@ -177,6 +177,69 @@ void DrawGLWaterPolyLightmap (glpoly_t *p)
 DrawGLPoly
 ================
 */
+#define P2_MAX_BATCH_VERTS 4096
+static float p2_batch_xyz[P2_MAX_BATCH_VERTS * 3];
+static float p2_batch_st[P2_MAX_BATCH_VERTS * 2];
+static int p2_batch_count = 0;
+static qboolean p2_in_texchain = false;
+
+static void P2_FlushWorldBatch (void)
+{
+	if ( p2_batch_count <= 0 )
+		return;
+
+	qglEnableClientState( GL_VERTEX_ARRAY );
+	qglEnableClientState( GL_TEXTURE_COORD_ARRAY );
+	qglVertexPointer( 3, GL_FLOAT, 0, p2_batch_xyz );
+	qglTexCoordPointer( 2, GL_FLOAT, 0, p2_batch_st );
+	qglDrawArrays( GL_TRIANGLES, 0, p2_batch_count );
+	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+	qglDisableClientState( GL_VERTEX_ARRAY );
+
+	p2_batch_count = 0;
+}
+
+static void P2_EmitPolyToBatch (glpoly_t *p, int st_idx, float soffset, float toffset)
+{
+	int i, tris;
+	float *v0, *v1, *v2;
+
+	if ( !p || p->numverts < 3 )
+		return;
+
+	tris = p->numverts - 2;
+	if ( p2_batch_count + tris * 3 > P2_MAX_BATCH_VERTS )
+		P2_FlushWorldBatch();
+
+	v0 = p->verts[0];
+	for ( i = 1; i < p->numverts - 1; i++ )
+	{
+		int b = p2_batch_count;
+		v1 = p->verts[i];
+		v2 = p->verts[i + 1];
+
+		p2_batch_xyz[(b + 0) * 3 + 0] = v0[0];
+		p2_batch_xyz[(b + 0) * 3 + 1] = v0[1];
+		p2_batch_xyz[(b + 0) * 3 + 2] = v0[2];
+		p2_batch_st [(b + 0) * 2 + 0] = v0[st_idx] - soffset;
+		p2_batch_st [(b + 0) * 2 + 1] = v0[st_idx + 1] - toffset;
+
+		p2_batch_xyz[(b + 1) * 3 + 0] = v1[0];
+		p2_batch_xyz[(b + 1) * 3 + 1] = v1[1];
+		p2_batch_xyz[(b + 1) * 3 + 2] = v1[2];
+		p2_batch_st [(b + 1) * 2 + 0] = v1[st_idx] - soffset;
+		p2_batch_st [(b + 1) * 2 + 1] = v1[st_idx + 1] - toffset;
+
+		p2_batch_xyz[(b + 2) * 3 + 0] = v2[0];
+		p2_batch_xyz[(b + 2) * 3 + 1] = v2[1];
+		p2_batch_xyz[(b + 2) * 3 + 2] = v2[2];
+		p2_batch_st [(b + 2) * 2 + 0] = v2[st_idx] - soffset;
+		p2_batch_st [(b + 2) * 2 + 1] = v2[st_idx + 1] - toffset;
+
+		p2_batch_count += 3;
+	}
+}
+
 void DrawGLPoly (glpoly_t *p)
 {
 	int		i;
@@ -270,6 +333,13 @@ void R_DrawTriangleOutlines (void)
 */
 void DrawGLPolyChain( glpoly_t *p, float soffset, float toffset )
 {
+	if ( p2_batchworld && p2_batchworld->value )
+	{
+		for ( ; p != 0; p = p->chain )
+			P2_EmitPolyToBatch( p, 5, soffset, toffset );
+		P2_FlushWorldBatch();
+		return;
+	}
 	if ( soffset == 0 && toffset == 0 )
 	{
 		for ( ; p != 0; p = p->chain )
@@ -524,7 +594,8 @@ void R_RenderBrushPoly (msurface_t *fa)
 	image = R_TextureAnimation (fa->texinfo);
 
 	if (fa->flags & SURF_DRAWTURB)
-	{	
+	{
+		P2_FlushWorldBatch();	
 		GL_Bind( image->texnum );
 
 		// warp texture, no lightmaps
@@ -547,10 +618,19 @@ void R_RenderBrushPoly (msurface_t *fa)
 
 //======
 //PGM
-	if(fa->texinfo->flags & SURF_FLOWING)
-		DrawGLFlowingPoly (fa);
+	if ( fa->texinfo->flags & SURF_FLOWING )
+	{
+		P2_FlushWorldBatch();
+		DrawGLFlowingPoly( fa );
+	}
+	else if ( p2_in_texchain && p2_batchworld && p2_batchworld->value )
+	{
+		P2_EmitPolyToBatch( fa->polys, 3, 0.0f, 0.0f );
+	}
 	else
-		DrawGLPoly (fa->polys);
+	{
+		DrawGLPoly( fa->polys );
+	}
 //PGM
 //======
 
@@ -674,8 +754,11 @@ void DrawTextureChains (void)
 				continue;
 			c_visible_textures++;
 
-			for ( ; s ; s=s->texturechain)
-				R_RenderBrushPoly (s);
+			p2_in_texchain = true;
+			for ( ; s ; s=s->texturechain )
+				R_RenderBrushPoly( s );
+			P2_FlushWorldBatch();
+			p2_in_texchain = false;
 
 			image->texturechain = NULL;
 		}
